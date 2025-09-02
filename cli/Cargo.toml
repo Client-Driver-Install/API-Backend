@@ -1,0 +1,15 @@
+[package]
+name = "driver-cli"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+serde_json.workspace = true
+engine-core = { path = "../engine-core" }
+platform-win = { path = "../platform-win" }

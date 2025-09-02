@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  linux-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Fmt & Clippy
+        run: |
+          cargo fmt --all --check
+          cargo clippy --all-targets -- -D warnings
+      - name: Tests (engine-core)
+        run: cargo test -p engine-core --all-features
+
+  windows-integration:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build release
+        run: cargo build --release
+      - name: Tests Windows
+        run: cargo test -p platform-win -- --nocapture
+      - name: Upload CLI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: driver-cli-windows
+          path: target/release/driver-cli.exe
