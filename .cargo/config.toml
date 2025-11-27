@@ -1,0 +1,50 @@
+# Configuration Cargo pour le projet Driver Installer
+
+# Configuration du linker pour la cross-compilation Windows
+[target.x86_64-pc-windows-gnu]
+linker = "x86_64-w64-mingw32-gcc"
+
+# Alias cargo personnalisés
+[alias]
+# Tests rapides
+test-fast = "test --lib --bins"
+# Tests unitaires uniquement
+test-unit = "test --all --lib"
+# Build release optimisé
+br = "build --release"
+# Build Windows
+bw = "build --release --target x86_64-pc-windows-gnu"
+# Check rapide
+c = "check --all"
+# Clippy strict
+cl = "clippy --all-targets --all-features -- -D warnings"
+# Format et check
+fc = "fmt --all -- --check"
+
+# Configuration de build par défaut
+[build]
+# Nombre de jobs parallèles
+# jobs = 0  # Décommentez pour utiliser tous les CPUs
+
+# Configuration des profils de compilation
+[profile.dev]
+# Optimisation minimale pour compilation rapide
+opt-level = 0
+debug = true
+split-debuginfo = "unpacked"
+
+[profile.release]
+# Optimisation maximale pour production
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+
+# Profil pour les tests (plus rapide que release)
+[profile.test]
+opt-level = 1
+
+# Variables d'environnement par défaut
+[env]
+RUST_BACKTRACE = { value = "1", force = false }
+

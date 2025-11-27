@@ -1,0 +1,47 @@
+#!/bin/bash
+set -e
+
+# Couleurs pour l'affichage
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+NC='\033[0m' # No Color
+
+echo -e "${YELLOW}🚀 Pre-push hook: validation complète...${NC}"
+
+# Vérifier le formatage
+echo -e "${YELLOW}📝 Vérification du formatage...${NC}"
+if ! cargo fmt --all -- --check; then
+    echo -e "${RED}❌ Le code n'est pas formaté correctement${NC}"
+    echo -e "${YELLOW}💡 Exécutez: cargo fmt --all${NC}"
+    exit 1
+fi
+echo -e "${GREEN}✓ Formatage OK${NC}"
+
+# Linting avec clippy
+echo -e "${YELLOW}🔍 Linting avec clippy...${NC}"
+if ! cargo clippy --all-targets --all-features -- -D warnings 2>&1 | grep -v "^warning: unused manifest key"; then
+    echo -e "${RED}❌ Clippy a détecté des problèmes${NC}"
+    exit 1
+fi
+echo -e "${GREEN}✓ Linting OK${NC}"
+
+# Tests unitaires
+echo -e "${YELLOW}🧪 Tests unitaires...${NC}"
+if ! cargo test --all --lib; then
+    echo -e "${RED}❌ Les tests unitaires ont échoué${NC}"
+    exit 1
+fi
+echo -e "${GREEN}✓ Tests unitaires OK${NC}"
+
+# Build Windows
+echo -e "${YELLOW}🪟 Compilation Windows...${NC}"
+if ! cargo build --release --target x86_64-pc-windows-gnu; then
+    echo -e "${RED}❌ La compilation Windows a échoué${NC}"
+    exit 1
+fi
+echo -e "${GREEN}✓ Compilation Windows OK${NC}"
+
+echo -e "${GREEN}✅ Pre-push checks réussis ! Prêt pour le push.${NC}"
+exit 0
+

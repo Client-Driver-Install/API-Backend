@@ -1,5 +1,28 @@
 /target
 **/*.rs.bk
 .DS_Store
+
 # Rust coverage / tooling
 /coverage
+*.profraw
+*.profdata
+
+# IDE
+/.vscode
+/.idea
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Binaries
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Logs
+*.log

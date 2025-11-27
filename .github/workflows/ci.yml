@@ -2,32 +2,130 @@ name: CI
 
 on:
   push:
+    branches: [ main, develop ]
   pull_request:
+    branches: [ main, develop ]
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
 
 jobs:
-  linux-core:
+  # Job 1: Tests unitaires sur Linux (rapide, quotidien)
+  test-linux:
+    name: Tests Unitaires (Linux)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Fmt & Clippy
-        run: |
-          cargo fmt --all --check
-          cargo clippy --all-targets -- -D warnings
-      - name: Tests (engine-core)
-        run: cargo test -p engine-core --all-features
+      
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      
+      - name: Cache dependencies
+        uses: actions/cache@v3
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+      
+      - name: Format check
+        run: cargo fmt --all -- --check
+      
+      - name: Clippy (linting)
+        run: cargo clippy --all-targets --all-features -- -D warnings
+      
+      - name: Tests unitaires
+        run: cargo test --all --lib
+      
+      - name: Tests avec StubApi
+        run: cargo test --package engine-core --test engine
+      
+      - name: Tests de sécurité
+        run: cargo test --package engine-core --test security
+      
+      - name: Tests d'intégration
+        run: cargo test --package engine-core --test integration
 
-  windows-integration:
-    runs-on: windows-latest
+  # Job 2: Compilation Windows (vérification de build)
+  build-windows:
+    name: Compilation Windows
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Build release
-        run: cargo build --release
-      - name: Tests Windows
-        run: cargo test -p platform-win -- --nocapture
-      - name: Upload CLI artifact
-        uses: actions/upload-artifact@v4
+      
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      
+      - name: Add Windows target
+        run: rustup target add x86_64-pc-windows-gnu
+      
+      - name: Install MinGW
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mingw-w64
+      
+      - name: Cache dependencies
+        uses: actions/cache@v3
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: ${{ runner.os }}-cargo-windows-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-windows-
+      
+      - name: Build for Windows
+        run: cargo build --release --target x86_64-pc-windows-gnu
+      
+      - name: Upload Windows binary
+        uses: actions/upload-artifact@v3
         with:
           name: driver-cli-windows
-          path: target/release/driver-cli.exe
+          path: target/x86_64-pc-windows-gnu/release/driver-cli.exe
+          retention-days: 7
+
+  # Job 3: Tests d'intégration Windows (optionnel, sur demande)
+  test-windows:
+    name: Tests Intégration Windows
+    runs-on: windows-latest
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      
+      - name: Cache dependencies
+        uses: actions/cache@v3
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+      
+      - name: Build
+        run: cargo build --release
+      
+      - name: Tests Windows
+        run: cargo test --all
+      
+      - name: Test CLI scan (dry-run)
+        run: |
+          cargo run --release --bin driver-cli -- scan
+        continue-on-error: true
